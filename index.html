@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="pt"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CLAS — Gestão do clube</title>
+<style>
+:root{--az:#0b2b73;--az2:#1d5bd8;--am:#facc15;--li:#e3e8f2}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{font:14px/1.45 'Plus Jakarta Sans',system-ui,sans-serif;margin:0;background:#f3f5fa;color:#111c36}
+header{background:var(--az);color:#fff;padding:4px 28px;border-bottom:4px solid var(--am)}header h1{font-size:19px}
+main{max-width:1400px;margin:auto;padding:20px 24px}
+#login{max-width:360px;margin:12vh auto;background:#fff;padding:28px;border-radius:14px;border:1px solid var(--li);display:grid;gap:10px}
+nav{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--li);margin-bottom:18px}
+nav button{border:0;border-bottom:3px solid transparent;background:none;border-radius:0;font-weight:600}
+nav button.on{border-bottom-color:var(--az2);color:var(--az2)}
+input,select,button{font:inherit;padding:9px 13px;margin:2px;border:1px solid #cfd7e6;border-radius:8px;background:#fff;color:inherit;max-width:100%}
+button{cursor:pointer}button:hover{border-color:var(--az2)}
+.pri,#login button,#gestao button{background:var(--az);color:#fff;font-weight:600}
+:focus-visible{outline:3px solid var(--am)}
+h2{font-size:18px;color:var(--az)}
+.banner{background:var(--az);color:#fff;border-radius:14px;padding:12px 26px 22px;margin-bottom:16px}.banner h2{color:var(--am)}
+.g{display:grid;gap:14px;margin-bottom:16px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr))}
+.box{background:#fff;border:1px solid var(--li);border-radius:14px;padding:18px;min-width:0}
+.k{border-top:4px solid var(--c)}.k b{display:block;font-size:30px;color:var(--c)}
+.ch{position:relative;height:220px;margin-top:10px}
+.w{overflow-x:auto;background:#fff;border:1px solid var(--li);border-radius:12px;margin-bottom:16px}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:11px 14px;border-bottom:1px solid #eef1f7;text-align:left;white-space:nowrap}
+th{background:var(--az);color:#fff}tr:hover td{background:#f4f7ff}small{color:#5d6b85;display:block}a{color:var(--az2);font-weight:600;text-decoration:none}
+.ACTIVO{color:#1d5bd8}.NOVO{color:#6d28d9}.ADORMECIDO{color:#b45309}.INACTIVO{color:#b91c1c}
+.ACTIVO,.NOVO,.ADORMECIDO,.INACTIVO{font-weight:700;font-size:11px}
+
+@media(min-width:900px){#app{max-width:none;padding-left:246px}nav{position:fixed;left:0;top:0;bottom:0;width:222px;background:#fff;border-right:1px solid var(--li);flex-direction:column;flex-wrap:nowrap;padding:90px 12px;z-index:1}
+nav button{text-align:left;border:0;border-radius:10px}nav button.on{background:var(--az);color:var(--am)}header{position:relative;z-index:2}}
+.box,.w{box-shadow:0 4px 18px #0b2b730d}input:focus,select:focus{border-color:var(--az2);box-shadow:0 0 0 3px #1d5bd822;outline:0}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;background:#fff;border:1px solid var(--li);border-radius:16px;padding:20px}
+.campo{display:grid;gap:4px;font-size:12px;font-weight:600;color:#475472}.campo>*{margin:0;width:100%}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--az2)}
+#seg button{border-radius:99px;padding:10px 18px}#seg button.on{background:var(--az);color:#fff}
+#folha tr[data-id]{cursor:pointer}#folha tr:has(.pres:checked) td{background:#e8f1ff}
+#conta{position:sticky;bottom:12px;background:var(--az);color:#fff;border-radius:12px;padding:12px 18px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+#zona{border:2px dashed #9fb2da;border-radius:16px;padding:28px;text-align:center;background:#fff}#zona.sobre{background:#e8f1ff}
+#toast{position:fixed;right:20px;bottom:20px;background:#111c36;color:#fff;padding:14px 20px;border-radius:12px;max-width:340px;z-index:9}
+.barra{height:8px;background:#e8edf7;border-radius:9px}.barra i{display:block;height:8px;border-radius:9px;background:var(--az2)}
+</style></head><body>
+<header><h1>CLAS — Dashboard de Comunidade</h1></header>
+<div id="login">
+  <input id="email" type="email" placeholder="Email"><input id="pass" type="password" placeholder="Palavra-passe" onkeydown="if(event.key==='Enter')entrar()">
+  <button onclick="entrar()">Entrar</button>
+</div>
+<main id="app" hidden>
+<nav><button class="on" onclick="aba('painel',this)">Painel</button><button onclick="aba('registar',this)">Presenças e pontos</button><button onclick="aba('gestao',this)">Membros e importação</button><button onclick="sb.auth.signOut().then(() => location.reload())">Sair</button></nav>
+<div id="ficha" class="box" hidden></div>
+<section id="painel">
+  <p>Ano <input id="ano" type="number" onchange="mostrar()"> <button onclick="exportar()">Exportar Excel</button></p>
+  <div class="banner" id="banner"></div><div class="g" id="kpis"></div><div class="g" id="generos"></div>
+  <div class="g g3"><div class="box"><b>Distribuição por género</b><div class="ch"><canvas id="c1"></canvas></div></div>
+  <div class="box"><b>Ocupação por género</b><div class="ch"><canvas id="c2"></canvas></div></div>
+  <div class="box"><b>Estados por género</b><div class="ch"><canvas id="c3"></canvas></div></div></div>
+  <div class="w" id="matriz"></div>
+  <p><select id="f_estado" onchange="pag=0;tabela()"><option value="">Todos</option><option>ACTIVO</option><option>NOVO</option><option>ADORMECIDO</option><option>INACTIVO</option></select>
+  <input id="busca" placeholder="Pesquisar nome ou ID" oninput="pag=0;tabela()"></p>
+  <div class="w" id="dir"></div>
+  <button onclick="pag--;tabela()">Anterior</button> <span id="pinfo"></span> <button onclick="pag++;tabela()">Próxima</button>
+  <div id="rel"></div>
+</section>
+<section id="registar" hidden>
+  <p><select id="r_evento" onchange="abrirEvento()"></select><input id="r_nome" placeholder="Nome do evento"></p>
+  <p><select id="r_tipo" onchange="folha()"><option value="presenca">Evento presencial (50 pts)</option><option value="debate">Debate online (40 pts)</option><option value="kwizz">Kwizz</option></select>
+  <input id="r_data" type="date" onchange="folha()"><input id="r_busca" placeholder="Pesquisar membro" oninput="filtrarFolha()">
+  <button class="pri" onclick="guardarFolha()">Guardar presenças</button></p>
+  <div class="w" id="folha"></div>
+</section>
+<section id="gestao" hidden>
+  <h2>Membro</h2>
+  <select id="m_id" onchange="editar()"></select>
+  <input id="m_nome" placeholder="Nome completo"><input id="m_email" placeholder="Email"><input id="m_telefone" placeholder="Telefone">
+  <select id="m_genero"><option value="">Género</option><option>Feminino</option><option>Masculino</option></select>
+  <input id="m_ocupacao" placeholder="Ocupação"><label>Nascimento <input id="m_nascimento" type="date"></label>
+  <label>Inscrição <input id="m_inscricao" type="date"></label>
+  <select id="m_papel"><option>Membro</option><option>Gestão</option></select>
+  <button onclick="guardarMembro()">Guardar membro</button>
+  <h2>Actividade</h2>
+  <select id="a_membro"></select>
+  <select id="a_tipo"><option value="debate">Debate</option><option value="kwizz">Kwizz</option><option value="presenca">Presença</option><option value="leitura">Leitura</option></select>
+  <input id="a_data" type="date"><input id="a_pontos" type="number" placeholder="Pontos (Kwizz)"><input id="a_livro" placeholder="Livro (leitura)">
+  <label><input id="a_concluido" type="checkbox">Concluído</label>
+  <button onclick="guardarActividade()">Guardar actividade</button>
+  <h2>Importar Excel</h2>
+  <input type="file" accept=".xlsx" onchange="importar(this)">
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<script>
+// Chave publicável: os dados são protegidos pelas regras de acesso (RLS)
+const URL_SB = "https://hoonkvkpwkqasdbxlpys.supabase.co", CHAVE = "sb_publishable_pm24HOgkFFMLRMT4pnrfAw_IPSpxJiF";
+const sb = supabase.createClient(URL_SB, CHAVE);
+const $ = id => document.getElementById(id);
+const CAMPOS = ["nome","email","telefone","genero","ocupacao","nascimento","inscricao","papel"];
+let membros = [], acts = [], relatorio = [], eventos = [], confs = [];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
+const iso = d => d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+function data(v) {
+  if (v instanceof Date) return iso(new Date(v.getTime() + 3600000));
+  let m = String(v ?? "").trim().match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})/);
+  if (m) return m[3] + "-" + m[2].padStart(2,"0") + "-" + m[1].padStart(2,"0");
+  m = String(v ?? "").match(/^\d{4}-\d{2}-\d{2}/);
+  return m ? m[0] : null;
+}
+const ok = r => { if (r.error) { alert(r.error.message); throw r.error; } return r.data; };
+
+async function entrar() {
+  ok(await sb.auth.signInWithPassword({ email: $("email").value, password: $("pass").value }));
+  iniciar();
+}
+async function iniciar() {
+  $("login").hidden = true; $("app").hidden = false;
+  $("ano").value = new Date().getFullYear();
+  await carregar();
+}
+async function todos(tabela) {
+  let out = [];
+  for (let i = 0; ; i += 1000) {
+    const d = ok(await sb.from(tabela).select("*").order("id").range(i, i + 999));
+    out = out.concat(d);
+    if (d.length < 1000) return out;
+  }
+}
+async function carregar() {
+  membros = await todos("membros"); acts = await todos("actividades");
+  eventos = ok(await sb.from("eventos").select("*").order("data", { ascending: false }));
+  confs = [];
+  for (let i = 0; ; i += 1000) {
+    const d = ok(await sb.from("confirmacoes").select("*").order("data").order("tipo").order("membro_id").range(i, i + 999));
+    confs = confs.concat(d); if (d.length < 1000) break;
+  }
+  $("r_evento").innerHTML = '<option value="">+ Novo evento</option>' + eventos.map(e => `<option value="${e.tipo}|${e.data}">${pt(e.data)} ${esc(e.nome)}</option>`).join("");
+  const op = membros.map(m => `<option value="${esc(m.id)}">${esc(m.id)} ${esc(m.nome)}</option>`).join("");
+  $("m_id").innerHTML = '<option value="">+ Novo membro</option>' + op;
+  $("a_membro").innerHTML = op;
+  editar(); mostrar(); folha();
+}
+function editar() {
+  const m = membros.find(x => x.id === $("m_id").value) || {};
+  CAMPOS.forEach(c => $("m_" + c).value = m[c] || (c === "papel" ? "Membro" : c === "inscricao" ? iso(new Date()) : ""));
+}
+async function guardarMembro() {
+  const r = {};
+  CAMPOS.forEach(c => r[c] = $("m_" + c).value.trim() || null);
+  if (!r.nome) return alert("Escreve o nome.");
+  const id = $("m_id").value;
+  if (id) ok(await sb.from("membros").update(r).eq("id", id));
+  else {
+    const n = Math.max(-1, ...membros.map(m => +m.id.slice(4))) + 1;
+    ok(await sb.from("membros").insert({ ...r, id: "CLAS" + String(n).padStart(4,"0") }));
+  }
+  await carregar(); alert("Membro guardado.");
+}
+const gravarActs = lista => sb.from("actividades").upsert(lista, { onConflict: "membro_id,tipo,data,livro", ignoreDuplicates: true }).then(ok);
+async function guardarActividade() {
+  const tipo = $("a_tipo").value, d = $("a_data").value;
+  if (!d || !$("a_membro").value) return alert("Escolhe o membro e a data.");
+  await gravarActs([{ membro_id: $("a_membro").value, tipo, data: d,
+    pontos: tipo === "debate" ? 40 : tipo === "presenca" ? 50 : +$("a_pontos").value,
+    livro: $("a_livro").value.trim(), concluido: $("a_concluido").checked }]);
+  await carregar(); alert("Actividade guardada.");
+}
+// Lê a folha Central descarregada como .xlsx (reconhece as abas pelo nome)
+async function importar(input) {
+  const wb = XLSX.read(await input.files[0].arrayBuffer(), { cellDates: true });
+  const linhas = n => wb.Sheets[n] ? XLSX.utils.sheet_to_json(wb.Sheets[n], { defval: "" }) : [];
+  const val = (r, ...nomes) => { const k = Object.keys(r).find(k => nomes.some(n => n.toLowerCase() === k.trim().toLowerCase())); return k ? r[k] : ""; };
+  const novos = {};
+  linhas("Directório CLAS").concat(linhas("Membros")).forEach(r => {
+    const id = String(val(r,"ID CLAS")).trim().toUpperCase(), nome = String(val(r,"Nome completo","Nome")).trim();
+    if (!/^CLAS\d{4,}$/.test(id) || !nome || nome === "Reservado") return;
+    const antigo = membros.find(m => m.id === id) || {};
+    const novo = { nome, email: val(r,"Email"), telefone: String(val(r,"Telefone principal","Telefone")),
+      genero: val(r,"Género"), ocupacao: val(r,"Trabalha?","Ocupação"), papel: val(r,"Papel"),
+      nascimento: data(val(r,"Data de nascimento")), inscricao: data(val(r,"Data de inscrição")) };
+    const m = { id };
+    CAMPOS.forEach(c => m[c] = novo[c] || antigo[c] || null); // vazio não apaga o que existe
+    novos[id] = m;
+  });
+  if (Object.keys(novos).length) ok(await sb.from("membros").upsert(Object.values(novos)));
+  const existe = new Set(membros.map(m => m.id).concat(Object.keys(novos)));
+  const lista = []; let fora = 0;
+  [["Debates","debate"],["Kwizz","kwizz"],["Presenças reais","presenca"],["Pré-leitura","leitura"],["Acompanhamento","leitura"]].forEach(([aba,tipo]) => {
+    linhas(aba).forEach(r => {
+      const id = String(val(r,"ID CLAS")).trim().toUpperCase();
+      const d = data(val(r,"Data do Debate","Data do evento","Data do kwizz","Data","Carimbo de data/hora"));
+      if (!existe.has(id) || !d) { fora++; return; }
+      const sit = String(val(r,"Situação da leitura")).toLowerCase();
+      lista.push({ membro_id: id, tipo, data: d,
+        pontos: tipo === "debate" ? 40 : tipo === "presenca" ? 50 : tipo === "kwizz" ? parseFloat(val(r,"Pontuação","Pontos","Score")) || 0 : 0,
+        livro: String(val(r,"Livro escolhido","Livro a ler","Livro")).trim(),
+        concluido: sit.includes("conclu") && !/n[ãa]o/.test(sit) });
+    });
+  });
+  if (lista.length) await gravarActs(lista);
+  const cf = linhas("Confirmações").map(r => ({ membro_id: String(val(r,"ID CLAS")).trim().toUpperCase(), tipo: "presenca",
+    data: data(val(r,"Data do evento")), nome: String(val(r,"Evento")).trim() || "Evento", sim: val(r,"Confirmou presença") === "Sim" }))
+    .filter(x => x.sim && x.data && existe.has(x.membro_id));
+  if (cf.length) {
+    const ev = Object.values(Object.fromEntries(cf.map(x => [x.data, { tipo: x.tipo, data: x.data, nome: x.nome }])));
+    ok(await sb.from("eventos").upsert(ev, { ignoreDuplicates: true }));
+    ok(await sb.from("confirmacoes").upsert(cf.map(({ membro_id, tipo, data }) => ({ membro_id, tipo, data })), { ignoreDuplicates: true }));
+  }
+  input.value = ""; await carregar();
+  alert(`Importados: ${Object.keys(novos).length} membros, ${lista.length} actividades. Linhas ignoradas: ${fora}.`);
+}
+// NOVO até 30 dias; ACTIVO até 45; ADORMECIDO até 90; depois INACTIVO. Leitura não conta.
+let lista = [], pag = 0; const graficos = {};
+const EST = ["ACTIVO","NOVO","ADORMECIDO","INACTIVO"];
+const pt = d => d ? d.split("-").reverse().join("/") : "—";
+const tab = (h, l) => `<table><tr>${h.map(x => `<th>${x}</th>`).join("")}</tr>${l.join("")}</table>`;
+function aba(id, b) {
+  ["painel","registar","gestao"].forEach(x => $(x).hidden = x !== id);
+  document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x === b));
+}
+function grafico(id, type, labels, datasets) {
+  graficos[id]?.destroy();
+  graficos[id] = new Chart($(id), { type, data: { labels, datasets }, options: { maintainAspectRatio: false } });
+}
+function mostrar() {
+  const ano = $("ano").value, hoje = new Date();
+  const dias = d => d ? Math.floor((hoje - new Date(d + "T00:00")) / 86400000) : 99999;
+  lista = membros.map(m => {
+    const todas = acts.filter(a => a.membro_id === m.id && a.tipo !== "leitura");
+    const doAno = todas.filter(a => a.data.startsWith(ano));
+    const ult = todas.map(a => a.data).sort().pop();
+    const ins = dias(m.inscricao), menor = Math.min(ins, dias(ult));
+    const t = tipo => { const l = doAno.filter(a => a.tipo === tipo); return { n: l.length, p: l.reduce((s,a) => s + +a.pontos, 0), d: l.map(a => a.data).sort().pop() }; };
+    const o = String(m.ocupacao || "").trim().toLowerCase(), g = String(m.genero || "").trim().toLowerCase();
+    const trab = !/^n[ãa]o\b|n[ãa]o trabalh|desempregad/.test(o) && /sim|trabalha|empregado|conta própria/.test(o);
+    return { id: m.id, nome: m.nome, ult, deb: t("debate"), kw: t("kwizz"), ev: t("presenca"),
+      pts: doAno.reduce((s,a) => s + +a.pontos, 0),
+      g: g.startsWith("f") || g.startsWith("mulher") ? "F" : /^(m|h)/.test(g) ? "M" : "",
+      trab, est: /estud|aluno/.test(o) || (!trab && /n[ãa]o/.test(o)),
+      idade: m.nascimento ? hoje.getFullYear() - +m.nascimento.slice(0,4) : null,
+      estado: ins <= 30 ? "NOVO" : menor <= 45 ? "ACTIVO" : menor <= 90 ? "ADORMECIDO" : "INACTIVO" };
+  });
+  const n = f => lista.filter(f).length, total = lista.length, pct = x => total ? Math.round(x / total * 100) : 0;
+  const media = l => { const i = l.map(m => m.idade).filter(x => x > 0 && x < 120); return i.length ? Math.round(i.reduce((a,b) => a + b, 0) / i.length) : "—"; };
+  const activos = n(m => m.estado === "ACTIVO");
+  $("banner").innerHTML = `<h2>${pct(activos) >= 50 ? "Comunidade com forte envolvimento" : "Atenção: retenção"} (${pct(activos)}% activos)</h2>Idade média: ${media(lista)} anos. Inactivos: ${n(m => m.estado === "INACTIVO")}.`;
+  $("kpis").innerHTML = [["Total geral", total, "#1d5bd8"], ...["Activos","Novos","Adormecidos","Inactivos"].map((t,i) => [t, n(m => m.estado === EST[i]), ["#2563eb","#8b5cf6","#f59e0b","#ef4444"][i]])]
+    .map(([t,v,c]) => `<div class="box k" style="--c:${c}">${t}<b>${v}</b><small>${pct(v)}% do total</small></div>`).join("");
+  const G = [["F","Mulheres"],["M","Homens"]];
+  $("generos").innerHTML = G.map(([k,t]) => `<div class="box">${t} na comunidade <h2>${n(m => m.g === k)}</h2>Idade média: ${media(lista.filter(m => m.g === k))} anos</div>`).join("");
+  const series = f => G.map(([k,t], i) => ({ label: t, backgroundColor: ["#facc15","#1d5bd8"][i], data: f(k) }));
+  grafico("c1", "doughnut", ["Mulheres","Homens"], [{ data: G.map(([k]) => n(m => m.g === k)), backgroundColor: ["#facc15","#1d5bd8"] }]);
+  grafico("c2", "bar", ["Trabalham","Estudam"], series(k => [n(m => m.g === k && m.trab), n(m => m.g === k && m.est)]));
+  grafico("c3", "bar", ["Activos","Novos","Adormecidos","Inactivos"], series(k => EST.map(e => n(m => m.g === k && m.estado === e))));
+  $("matriz").innerHTML = tab(["Género","Activos","Novos","Adormecidos","Inactivos","Trabalham","Estudam"],
+    G.map(([k,t]) => `<tr><td>${t}</td>${[...EST.map(e => n(m => m.g === k && m.estado === e)), n(m => m.g === k && m.trab), n(m => m.g === k && m.est)].map(v => `<td>${v}</td>`).join("")}</tr>`));
+  const livros = {};
+  acts.filter(a => a.tipo === "leitura" && a.livro && a.data.startsWith(ano)).forEach(a => {
+    const l = livros[a.livro.toLowerCase()] ||= { t: a.livro, q: new Set(), c: new Set() };
+    l.q.add(a.membro_id); if (a.concluido) l.c.add(a.membro_id);
+  });
+  relatorio = [
+    ["Membros", ["ID","Nome","Estado","Pontos","Debates","Eventos"], lista.map(m => [m.id,m.nome,m.estado,m.pts,m.deb.n,m.ev.n])],
+    ["Mais pontos", ["ID","Nome","Pontos"], lista.filter(m => m.pts).sort((a,b) => b.pts - a.pts).slice(0,10).map(m => [m.id,m.nome,m.pts])],
+    ["Livros", ["Livro","Leitores","Concluíram"], Object.values(livros).map(l => [l.t, l.q.size, l.c.size])]
+  ];
+  $("rel").innerHTML = relatorio.slice(1).map(([t,h,l]) => `<h3>${t}</h3><div class="w">${tab(h, l.map(r => `<tr>${r.map(x => `<td>${esc(x)}</td>`).join("")}</tr>`))}</div>`).join("");
+  tabela();
+}
+function tabela() {
+  const q = $("busca").value.toLowerCase(), e = $("f_estado").value;
+  const f = lista.filter(m => (!e || m.estado === e) && (m.nome + " " + m.id).toLowerCase().includes(q));
+  const max = Math.max(1, Math.ceil(f.length / 10));
+  pag = Math.min(Math.max(pag, 0), max - 1);
+  const cel = x => x.n ? `<td>${pt(x.d)}<small>${x.n}x (${x.p} pts)</small></td>` : "<td><small>Sem registo</small></td>";
+  $("dir").innerHTML = tab(["ID CLAS","Nome","Estado","Última actividade","Debates","Kwizz","Eventos","Pontos"],
+    f.slice(pag * 10, pag * 10 + 10).map(m => `<tr><td>${esc(m.id)}</td><td><a href="#" onclick="ficha('${m.id}');return false">${esc(m.nome)}</a></td><td class="${m.estado}">${m.estado}</td><td>${pt(m.ult)}</td>${cel(m.deb)}${cel(m.kw)}${cel(m.ev)}<td><b>${m.pts}</b></td></tr>`));
+  $("pinfo").textContent = `Página ${pag + 1} de ${max} (${f.length} membros)`;
+}
+const confirmou = id => confs.some(c => c.membro_id === id && c.tipo === $("r_tipo").value && c.data === $("r_data").value);
+function abrirEvento() {
+  const [tipo, d] = $("r_evento").value.split("|");
+  if (d) { $("r_tipo").value = tipo; $("r_data").value = d; }
+  $("r_nome").value = eventos.find(e => e.tipo === tipo && e.data === d)?.nome || "";
+  folha();
+}
+// Ficha do membro: dados, histórico, editar e apagar registos errados
+function ficha(id) {
+  const m = membros.find(x => x.id === id), h = acts.filter(a => a.membro_id === id).sort((a,b) => b.data.localeCompare(a.data));
+  $("ficha").hidden = false;
+  $("ficha").innerHTML = `<h2>${esc(m.id)} ${esc(m.nome)}</h2><p>${esc(m.email)} ${esc(m.telefone)} ${esc(m.papel)}</p>
+    <button onclick="editarFicha('${id}')">Editar dados</button><button onclick="$('ficha').hidden=true">Fechar</button>` +
+    tab(["Data","Tipo","Livro","Pontos",""], h.map(a => `<tr><td>${pt(a.data)}</td><td>${a.tipo}</td><td>${esc(a.livro)}</td><td>${+a.pontos}</td><td><button onclick="apagarActividade(${a.id},'${id}')">Apagar</button></td></tr>`));
+  scrollTo(0, 0);
+}
+function editarFicha(id) {
+  aba("gestao", document.querySelectorAll("nav button")[2]);
+  $("m_id").value = id; editar(); $("ficha").hidden = true;
+}
+async function apagarActividade(a, id) {
+  if (!confirm("Apagar este registo?")) return;
+  ok(await sb.from("actividades").delete().eq("id", a));
+  await carregar(); ficha(id);
+}
+// Folha de presenças: marcar regista, desmarcar apaga
+const registo = id => acts.find(a => a.membro_id === id && a.tipo === $("r_tipo").value && a.data === $("r_data").value && !a.livro);
+function folha() {
+  const kw = $("r_tipo").value === "kwizz";
+  $("folha").innerHTML = tab(["Confirmou","Presente","ID","Nome", kw ? "Pontos" : ""], membros.map(m => {
+    const r = registo(m.id);
+    return `<tr data-id="${esc(m.id)}"><td><input class="conf" type="checkbox" ${confirmou(m.id) ? "checked" : ""}></td><td><input class="pres" type="checkbox" ${r ? "checked" : ""}></td><td>${esc(m.id)}</td><td>${esc(m.nome)}</td><td>${kw ? `<input type="number" min="0" value="${r ? +r.pontos : ""}">` : ""}</td></tr>`;
+  }));
+  filtrarFolha();
+}
+function filtrarFolha() {
+  const q = $("r_busca").value.toLowerCase();
+  document.querySelectorAll("#folha tr[data-id]").forEach(tr => tr.hidden = !tr.textContent.toLowerCase().includes(q));
+}
+async function guardarFolha() {
+  const tipo = $("r_tipo").value, d = $("r_data").value;
+  if (!d) return alert("Escolhe a data.");
+  const novos = [], apagar = [];
+  document.querySelectorAll("#folha tr[data-id]").forEach(tr => {
+    const id = tr.dataset.id, marcado = tr.querySelector(".pres").checked, r = registo(id);
+    if (marcado) novos.push({ membro_id: id, tipo, data: d, livro: "", concluido: false,
+      pontos: tipo === "debate" ? 40 : tipo === "presenca" ? 50 : +tr.querySelector("[type=number]").value });
+    else if (r) apagar.push(r.id);
+  });
+  const nome = $("r_nome").value.trim();
+  if (!nome) return alert("Escreve o nome do evento.");
+  if (apagar.length && !confirm(`Remover ${apagar.length} registo(s) desmarcado(s)?`)) return;
+  if (novos.length) ok(await sb.from("actividades").upsert(novos, { onConflict: "membro_id,tipo,data,livro" }));
+  if (apagar.length) ok(await sb.from("actividades").delete().in("id", apagar));
+  ok(await sb.from("eventos").upsert({ tipo, data: d, nome }));
+  const sim = [], nao = [];
+  document.querySelectorAll("#folha tr[data-id]").forEach(tr => {
+    const id = tr.dataset.id, c = tr.querySelector(".conf").checked;
+    if (c) sim.push({ membro_id: id, tipo, data: d }); else if (confirmou(id)) nao.push(id);
+  });
+  if (sim.length) ok(await sb.from("confirmacoes").upsert(sim));
+  if (nao.length) ok(await sb.from("confirmacoes").delete().eq("tipo", tipo).eq("data", d).in("membro_id", nao));
+  await carregar(); $("r_evento").value = tipo + "|" + d;
+  alert(`Guardado: ${sim.length} confirmados, ${novos.length} presentes.`);
+}
+function exportar() {
+  const wb = XLSX.utils.book_new();
+  relatorio.forEach(([t,h,l]) => XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([h, ...l]), t));
+  XLSX.writeFile(wb, "Relatorio_CLAS_" + $("ano").value + ".xlsx");
+}
+sb.auth.getSession().then(r => r.data.session && iniciar());
+</script><div id="toast" role="status" hidden></div>
+<script>
+// Avisos discretos em vez de janelas do navegador
+let tempo;
+window.alert = t => { $("toast").textContent = t; $("toast").hidden = false; clearTimeout(tempo); tempo = setTimeout(() => $("toast").hidden = true, 5000); };
+
+// Formulários em cartões, com o nome de cada campo
+const NOMES = { m_id:"Editar membro existente", m_nome:"Nome completo", m_email:"Email", m_telefone:"Telefone", m_genero:"Género", m_ocupacao:"Trabalha / ocupação", m_nascimento:"Data de nascimento", m_inscricao:"Data de inscrição", m_papel:"Papel", a_membro:"Membro", a_tipo:"Tipo", a_data:"Data", a_pontos:"Pontos (só Kwizz)", a_livro:"Livro (só leitura)", a_concluido:"Leitura concluída" };
+["m_id","a_membro"].forEach(primeiro => {
+  const caixa = document.createElement("div"); caixa.className = "form";
+  const ini = $(primeiro); ini.before(caixa);
+  const prefixo = primeiro[0] + "_";
+  const botao = [...$("gestao").querySelectorAll("button")].find(b => b.getAttribute("onclick") === (prefixo === "m_" ? "guardarMembro()" : "guardarActividade()"));
+  Object.keys(NOMES).filter(k => k.startsWith(prefixo)).forEach(k => {
+    const el = $(k), velho = el.closest("label"), l = document.createElement("label");
+    l.className = "campo"; l.append(NOMES[k], el); caixa.append(l); velho?.remove();
+  });
+  caixa.append(botao);
+});
+
+// Importação por arrastar e largar
+const fich = $("gestao").querySelector("[type=file]"), zona = document.createElement("div");
+zona.id = "zona"; fich.before(zona); zona.append("Arrasta aqui o ficheiro .xlsx ou escolhe-o: ", fich);
+zona.ondragover = e => { e.preventDefault(); zona.classList.add("sobre"); };
+zona.ondragleave = () => zona.classList.remove("sobre");
+zona.ondrop = e => { e.preventDefault(); zona.classList.remove("sobre"); if (e.dataTransfer.files.length) importar({ files: e.dataTransfer.files }); };
+
+// Presenças: botões de tipo, clique na linha e contador
+$("r_tipo").hidden = true;
+const seg = document.createElement("div"); seg.id = "seg"; $("registar").prepend(seg);
+seg.innerHTML = [["presenca","Evento presencial"],["debate","Debate online"],["kwizz","Kwizz"]].map(([v,t]) => `<button data-v="${v}">${t}</button>`).join("");
+seg.onclick = e => { if (e.target.dataset.v) { $("r_tipo").value = e.target.dataset.v; $("r_evento").value = ""; folha(); } };
+const conta = document.createElement("div"); conta.id = "conta"; $("registar").append(conta);
+function contar() {
+  const q = s => document.querySelectorAll("#folha " + s + ":checked").length;
+  conta.innerHTML = `<span><b>${q(".pres")}</b> presentes · <b>${q(".conf")}</b> confirmados</span><span><button onclick="marcarVisiveis()">Marcar visíveis</button><button onclick="guardarFolha()">Guardar</button></span>`;
+}
+function marcarVisiveis() { document.querySelectorAll("#folha tr[data-id]:not([hidden]) .pres").forEach(c => c.checked = true); contar(); }
+$("folha").onclick = e => {
+  const tr = e.target.closest("tr[data-id]");
+  if (tr && e.target.tagName !== "INPUT") { const c = tr.querySelector(".pres"); c.checked = !c.checked; }
+  contar();
+};
+const folhaBase = folha;
+folha = () => { folhaBase(); seg.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === $("r_tipo").value)); contar(); };
+
+// Métricas adicionais do ano
+const extra = document.createElement("div"); $("generos").after(extra);
+extra.innerHTML = '<div class="g" id="mais"></div><div class="g g3"><div class="box"><b>Actividade por mês</b><div class="ch"><canvas id="c4"></canvas></div></div><div class="box"><b>Top 5 do ano</b><div id="top"></div></div><div class="box"><b>Presença nos eventos recentes</b><div id="evs"></div></div></div>';
+const mostrarBase = mostrar;
+mostrar = () => {
+  mostrarBase();
+  const ano = $("ano").value, a = acts.filter(x => x.data.startsWith(ano) && x.tipo !== "leitura");
+  const de = t => a.filter(x => x.tipo === t).length;
+  const part = new Set(a.map(x => x.membro_id)).size, total = membros.length || 1;
+  const conf = confs.filter(c => c.data.startsWith(ano));
+  const vieram = conf.filter(c => a.some(x => x.membro_id === c.membro_id && x.tipo === c.tipo && x.data === c.data)).length;
+  $("mais").innerHTML = [["Participação", Math.round(part / total * 100) + "%", part + " membros participaram"], ["Presenças", de("presenca"), "em eventos presenciais"], ["Debates online", de("debate"), "participações"], ["Kwizz", de("kwizz"), "participações"], ["Comparência", conf.length ? Math.round(vieram / conf.length * 100) + "%" : "—", "dos que confirmaram"], ["Inscrições", membros.filter(m => m.inscricao?.startsWith(ano)).length, "novas no ano"]]
+    .map(([t,v,d]) => `<div class="box k" style="--c:#0b2b73">${t}<b>${v}</b><small>${d}</small></div>`).join("");
+  grafico("c4", "line", ["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"], [["Presenças","presenca","#1d5bd8"],["Debates","debate","#f59e0b"],["Kwizz","kwizz","#7c3aed"]].map(([label,t,c]) => ({ label, borderColor: c, backgroundColor: c, tension: .3, data: Array.from({ length: 12 }, (_, i) => a.filter(x => x.tipo === t && +x.data.slice(5,7) === i + 1).length) })));
+  const top = lista.filter(m => m.pts).sort((x,y) => y.pts - x.pts).slice(0,5);
+  $("top").innerHTML = top.map((m,i) => `<p>${i + 1}. ${esc(m.nome)} <b>${m.pts}</b></p><div class="barra"><i style="width:${m.pts / top[0].pts * 100}%"></i></div>`).join("") || "<p>Sem pontos neste ano.</p>";
+  $("evs").innerHTML = eventos.filter(e => e.data.startsWith(ano)).slice(0,6).map(e => `<p>${pt(e.data)} ${esc(e.nome)}: <b>${a.filter(x => x.tipo === e.tipo && x.data === e.data).length}</b></p>`).join("") || "<p>Sem eventos neste ano. Cria o primeiro em Presenças e pontos.</p>";
+};
+if (membros.length) { mostrar(); folha(); }
+
+// Tempo real: recarrega quando os dados mudam (não interrompe quem está a preencher a folha ou um formulário)
+let espera, ligado = false;
+const actualizar = () => { clearTimeout(espera); espera = setTimeout(() => {
+  if ($("painel").hidden || $("app").hidden) return actualizar();
+  carregar();
+}, 1500); };
+sb.auth.onAuthStateChange((_, sessao) => {
+  if (!sessao || ligado) return;
+  ligado = true;
+  const canal = sb.channel("clas");
+  ["membros","actividades","eventos","confirmacoes"].forEach(table => canal.on("postgres_changes", { event: "*", schema: "public", table }, actualizar));
+  setTimeout(() => canal.subscribe(), 0);
+});
+</script></body></html>
